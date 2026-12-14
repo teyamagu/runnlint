@@ -6,6 +6,14 @@ Versions follow [Semantic Versioning 2.0.0](https://semver.org/). How to bump th
 
 ## [Unreleased]
 
+### Added
+
+- `unquoted-string` (off by default). Reports a string without quotes in `vars`, `include.vars`, an HTTP body, or a gRPC `message`, so that a string can be told from a variable reference such as `'{{ vars.x }}'`. Numbers, booleans, null, and values with `${...}` are not reported.
+
+### Changed
+
+- `unexpanded-ref` also reports a faker call such as `faker.UUID()` written outside `{{ }}`. runn does not call it and sends the literal string `faker.UUID()`.
+
 ## [0.4.2]
 
 ### Changed

@@ -200,6 +200,7 @@ rules:
 | `expr-syntax` | error | `{{ }}` や `test` などの式が、式として読めない |
 | `expr-braces` | warning | 式として読む欄を `{{ }}` で包んでいる |
 | `unexpanded-ref` | warning | リクエストの body やヘッダー、HTTP のパス、`exec` の `command`、`include.vars` など、`{{ }}` の中だけを展開する値に、`vars.` や `steps.`、前の step が bind した名前などの参照が `{{ }}` の外で書いてある。runn はこの値を展開せず、文字列のまま送る。範囲は「unexpanded-ref の検査範囲」 |
+| `unquoted-string` | off | `vars`、`include.vars`、HTTP の body、gRPC の `message` に、引用符の無い文字列がある。範囲は「unquoted-string の検査範囲」。デフォルトでは検査しない |
 | `expr-sharp-comment` | info | `test`、`if`、`until`、`bind` などの式に、括弧の外の `#` コメントがある。runn は取り除いて動くが「`#` comment is deprecated. Use `//` instead.」と警告する。文字列の中の `#` と、`( )` や `{ }` の中のクロージャの `#` は報告しない。`{{ }}` の中は見ない |
 | `step-ref` | error | 配列の step を名前で参照している、名前付きの step を番号で参照している、またはまだ実行されていない step を参照している |
 | `var-ref` | warning | `vars` に無い変数を参照している |
@@ -216,6 +217,8 @@ rules:
 rules:
   - id: require-test-step
     severity: info
+  - id: unquoted-string
+    severity: warning
 ```
 
 `options` を読む組み込みルールは `var-ref` と `http-request` である。
@@ -277,6 +280,8 @@ runn が式として評価するのは、`test`、`if`、`bind`、`dump`（文�
 
 `included`、`env`、`cookies` などほかの名前は、普通の語としても書かれるので見ない。
 
+`{{ }}` の外に書いた `faker.UUID()` のような faker の呼び出しも、呼ばれずに文字列のまま渡るので報告する。`faker.` の直後が英大文字で、名前の後に `(` が続くものだけを見る。`faker.UUID` や `faker.example.com` は報告しない。
+
 `bind` で付けた名前は、`{{ example }}` のように接頭辞なしで読む。このルールは、前に動く step が bind した名前を `{{ }}` の外に書いたものも報告する。前の step で次のように bind したときの、後ろの step の値での扱いは表のとおりである。
 
 ```yaml
@@ -299,6 +304,33 @@ runn が式として評価するのは、`test`、`if`、`bind`、`dump`（文�
 - その名前を bind した step 自身と、それより前に動く step。まだ値が入っていない。前後は `step-ref` と同じく `defer` を含めて決める
 - ルートの `vars` と `runners`。step より前に読む
 - mapping のキー。`example:` は項目名とみなす
+
+### unquoted-string の検査範囲
+
+`active` のような引用符の無い文字列は、`'{{ vars.status }}'` と並ぶと、文字列なのか変数なのかを見分けにくい。このルールは、テストやリクエストに渡すデータの中の、引用符の無い文字列を報告する。引用符を付けても、runn が読む値は変わらない。
+
+```yaml
+vars:
+  status: active                  # 報告する
+  kind: 'book'                    # 報告しない
+  date: 2024-01-01                # 報告する。runn は日付を文字列として読む
+  limit: 100                      # 報告しない。数値、真偽値、null は文字列ではない
+  token: ${API_TOKEN}             # 報告しない
+```
+
+見るのは次の場所の値で、mapping と配列の中も辿る。
+
+- ルートの `vars` と、include の `vars`
+- HTTP の body。`query` が GraphQL の文書のときは、`query` と `operationName` を除く
+- gRPC の `message` と `messages`。`messages` の要素に書く `receive` と `close` は runn の操作なので除く
+
+ヘッダー、パス、`exec` の `command`、`desc`、`labels`、`runners`、include の `path`、mapping のキーは見ない。`test` や `bind` などの式も見ない。式の中の引用符は、式の文法で決まる。
+
+次の値は報告しない。
+
+- 単一引用符か二重引用符で囲んだ文字列、`|` と `>` のブロック、`!!str` のような型を明示した値
+- `${...}` を含む値。runn は YAML を読む前に環境変数を展開するので、引用符を付けると型が変わることがある
+- エイリアス（`*name`）。アンカーを付けた値を書いた行で、1回だけ報告する
 
 ### unused-bind の検査範囲
 

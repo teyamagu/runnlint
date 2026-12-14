@@ -180,7 +180,7 @@ go run ./cmd/runnlint --no-yamllint --include-root examples examples/bad/include
 
 Even in a week with no code changes, CI checks whether a new stable release has appeared. When a new stable release appears, this test fails until `.go-version` and `go.mod` are raised. CI runs the full test suite on that Go first, so compatibility can be checked before raising the declaration.
 
-`examples/valid` contains runbooks that pass. HTTP and DB are in `examples/valid/http.yml`. `examples/bad` has one detection example per default rule, and the file name is the rule id. A directory walk ignores `examples/bad`. Passing the file as an argument checks it. `included-unreferenced` is the exception: passing the file alone does not judge it. The command above, with `--include-root examples`, reports it. `require-test-step` is not checked by default, so `examples/bad/require-test-step.yml` reports the problem only when the config sets `severity: info`.
+`examples/valid` contains runbooks that pass. HTTP and DB are in `examples/valid/http.yml`. `examples/bad` has one detection example per default rule, and the file name is the rule id. A directory walk ignores `examples/bad`. Passing the file as an argument checks it. `included-unreferenced` is the exception: passing the file alone does not judge it. The command above, with `--include-root examples`, reports it. `require-test-step` and `unquoted-string` are not checked by default, so `examples/bad/require-test-step.yml` and `examples/bad/unquoted-string.yml` report the problem only when the config sets `severity: info`.
 
 ## License
 
