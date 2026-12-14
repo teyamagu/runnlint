@@ -6,6 +6,8 @@ Versions follow [Semantic Versioning 2.0.0](https://semver.org/). How to bump th
 
 ## [Unreleased]
 
+## [0.5.0]
+
 ### Added
 
 - `unquoted-string` (off by default). Reports a string without quotes in `vars`, `include.vars`, an HTTP body, or a gRPC `message`, so that a string can be told from a variable reference such as `'{{ vars.x }}'`. Numbers, booleans, null, and values with `${...}` are not reported.
