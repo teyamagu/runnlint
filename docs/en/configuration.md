@@ -200,6 +200,7 @@ Names that can be written in `uses`, their initial severity, and the problem. Th
 | `expr-syntax` | error | An expression in `{{ }}`, `test`, or a similar field cannot be parsed as an expression |
 | `expr-braces` | warning | A field that is read as an expression is wrapped in `{{ }}` |
 | `unexpanded-ref` | warning | A reference such as `vars.`, `steps.`, or a name bound by an earlier step is written outside `{{ }}` in a value that runn expands only inside `{{ }}`, such as a request body, headers, an HTTP path, `exec`'s `command`, or `include.vars`. runn does not expand it and sends the literal string. The scope is in "Scope of unexpanded-ref" |
+| `unquoted-string` | off | A string without quotes is in `vars`, `include.vars`, an HTTP body, or a gRPC `message`. The scope is in "Scope of unquoted-string". It is not checked by default |
 | `expr-sharp-comment` | info | An expression such as `test`, `if`, `until`, or `bind` has a `#` comment outside brackets. runn strips it but warns "`#` comment is deprecated. Use `//` instead." A `#` inside a string literal or the closure `#` inside `( )` or `{ }` is not reported. The inside of `{{ }}` is not inspected |
 | `step-ref` | error | An array step is referenced by name, a named step is referenced by index, or a step that has not run yet is referenced |
 | `var-ref` | warning | A variable that is not in `vars` is referenced |
@@ -216,6 +217,8 @@ Names that can be written in `uses`, their initial severity, and the problem. Th
 rules:
   - id: require-test-step
     severity: info
+  - id: unquoted-string
+    severity: warning
 ```
 
 The built-in rules that read `options` are `var-ref` and `http-request`.
@@ -277,6 +280,8 @@ This rule reports a reference to `vars`, `steps`, `current`, `previous`, `parent
 
 Other names such as `included`, `env`, and `cookies` are not looked at, because they are also written as ordinary words.
 
+A faker call such as `faker.UUID()` outside `{{ }}` is reported too, because it is not called and is passed as the literal string. Only `faker.` followed by an upper-case letter and a name with `(` after it is looked at. `faker.UUID` and `faker.example.com` are not reported.
+
 A name set by `bind` is read without a prefix, as in `{{ example }}`. This rule also reports a name bound by an earlier step that is written outside `{{ }}`. When an earlier step binds as below, values in later steps are treated as in the table.
 
 ```yaml
@@ -299,6 +304,33 @@ Bind names are not looked at in the following places.
 - The step that binds the name, and steps that run before it. The name has no value yet. Which step runs first is decided the same way as `step-ref`, including `defer`
 - Root `vars` and `runners`. They are read before any step
 - Mapping keys. `example:` is taken as a field name
+
+### Scope of unquoted-string
+
+Next to `'{{ vars.status }}'`, a string without quotes such as `active` is hard to tell from a variable. This rule reports strings without quotes in the data passed to a test or a request. Adding quotes does not change the value runn reads.
+
+```yaml
+vars:
+  status: active                  # reported
+  kind: 'book'                    # not reported
+  date: 2024-01-01                # reported. runn reads a date as a string
+  limit: 100                      # not reported. A number, a boolean, and null are not strings
+  token: ${API_TOKEN}             # not reported
+```
+
+It looks at the values in the following places, including those inside mappings and sequences.
+
+- Root `vars` and include's `vars`
+- An HTTP body. When `query` is a GraphQL document, `query` and `operationName` are left out
+- A gRPC `message` and `messages`. `receive` and `close` written as elements of `messages` are operations of runn and are left out
+
+Headers, paths, `exec`'s `command`, `desc`, `labels`, `runners`, include's `path`, and mapping keys are not looked at. Expressions such as `test` and `bind` are not looked at either. Quotes inside an expression follow the expression's grammar.
+
+The following values are not reported.
+
+- A string in single or double quotes, a `|` or `>` block, and a value with an explicit type such as `!!str`
+- A value that contains `${...}`. runn expands environment variables before it reads the YAML, so adding quotes can change the type
+- An alias (`*name`). The value is reported once, on the line where the anchored value is written
 
 ### Scope of unused-bind
 

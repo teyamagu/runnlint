@@ -26,6 +26,7 @@ var fileExts = map[string]struct{}{
 // unexpandedRef reports a reference such as vars.x written outside {{ }} in a value that runn expands as a template.
 // runn evaluates only test, if, bind, dump, loop.until, and loop.count as expressions. Other values, such as a request body,
 // headers, a path key, exec.command, and include.vars, expand only the inside of {{ }}. A reference outside it is passed on as the literal string.
+// A faker call such as faker.UUID() is reported the same way.
 // A name bound by an earlier step is read without a prefix, so a step value is also checked for that name as the whole value or followed by a member.
 func unexpandedRef(c *Context) {
 	for _, b := range c.Books() {
@@ -270,6 +271,9 @@ func (r refScan) find(s string) (string, bool) {
 		if i > 0 && !refBoundary(plain[i-1]) {
 			continue
 		}
+		if call, ok := fakerCallAt(plain[i:]); ok {
+			return call, true
+		}
 		root := refRootAt(plain, i, r.roots)
 		if root == "" {
 			continue
@@ -345,6 +349,26 @@ func refRootAt(s string, i int, roots []string) string {
 		continue
 	}
 	return ""
+}
+
+// fakerCallAt returns the call without its arguments, such as faker.UUID(), when s starts with a call of a faker method.
+// faker is also an ordinary word, so a name without ( and a lower-case name such as faker.example are not calls.
+func fakerCallAt(s string) (string, bool) {
+	const prefix = "faker."
+	if !strings.HasPrefix(s, prefix) {
+		return "", false
+	}
+	j := len(prefix)
+	if j >= len(s) || s[j] < 'A' || s[j] > 'Z' {
+		return "", false
+	}
+	for j < len(s) && (s[j] >= 'a' && s[j] <= 'z' || s[j] >= 'A' && s[j] <= 'Z' || s[j] >= '0' && s[j] <= '9') {
+		j++
+	}
+	if j >= len(s) || s[j] != '(' {
+		return "", false
+	}
+	return s[:j] + "()", true
 }
 
 // refToken returns s up to a space, a quote, or a delimiter that cannot be part of a reference.

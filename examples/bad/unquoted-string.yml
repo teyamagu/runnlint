@@ -1,0 +1,6 @@
+# Example of a string written without quotes. unquoted-string is off by default. When enabled, it asks for 'active' so that the value does not look like a variable.
+desc: string without quotes
+vars:
+  status: active
+steps:
+  - test: vars.status == 'active'

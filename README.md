@@ -180,7 +180,7 @@ go run ./cmd/runnlint --no-yamllint --include-root examples examples/bad/include
 
 コードの変更が無い週も、新しい安定版が出ていないかを確認する。新しい安定版が出ると、`.go-version` と `go.mod` を上げるまでこのテストが失敗する。CI は先にその Go でテスト一式を実行するので、宣言を上げる前に互換性を確認できる。
 
-`examples/valid` は通る runbook である。HTTP と DB は `examples/valid/http.yml` である。`examples/bad` は既定ルールごとに1ファイルの報告例で、ファイル名がルール id である。ディレクトリ走査では `examples/bad` を無視する。引数にファイルを書くと検査する。`included-unreferenced` だけは、ファイルを引数に書いただけでは検査しない。上の `--include-root examples` を付けたコマンドで報告する。`require-test-step` はデフォルトでは検査しないので、`severity: info` を付けた設定で `examples/bad/require-test-step.yml` を渡すと問題を報告する。
+`examples/valid` は通る runbook である。HTTP と DB は `examples/valid/http.yml` である。`examples/bad` は既定ルールごとに1ファイルの報告例で、ファイル名がルール id である。ディレクトリ走査では `examples/bad` を無視する。引数にファイルを書くと検査する。`included-unreferenced` だけは、ファイルを引数に書いただけでは検査しない。上の `--include-root examples` を付けたコマンドで報告する。`require-test-step` と `unquoted-string` はデフォルトでは検査しないので、`severity: info` を付けた設定で `examples/bad/require-test-step.yml` や `examples/bad/unquoted-string.yml` を渡すと問題を報告する。
 
 ## ライセンス
 

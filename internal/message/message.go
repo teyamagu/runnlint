@@ -82,6 +82,8 @@ var (
 	ExprNotBrace  = spec("expr-not-brace", "%s は式なので {{ }} で囲みません", "%s is an expression, so do not wrap it in {{ }}")
 	RefUnexpanded = spec("ref-unexpanded", "%s が {{ }} の外にあります。runn は展開せず、この文字列のまま使います", "%s is outside {{ }}. runn does not expand it and uses the literal string")
 
+	StringUnquoted = spec("string-unquoted", "文字列 %s に引用符がありません。変数や式と見分けられるように引用符で囲みます", "%s is a string without quotes. Quote it so that it does not look like a variable or an expression")
+
 	StepsMapRef      = spec("steps-map-ref", "steps は map なので steps.%s の形で参照します", "steps is a map; refer to it as steps.%s")
 	StepsIndexMiss   = spec("steps-index-miss", "steps[%d] はこの runbook にありません", "steps[%d] is not in this runbook")
 	StepsDuring      = spec("steps-during", "steps は step の実行中に参照します", "refer to steps while a step is running")

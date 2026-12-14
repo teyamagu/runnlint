@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### 追加
+
+- `unquoted-string`（既定では off）。`vars`、`include.vars`、HTTP の body、gRPC の `message` にある、引用符の無い文字列を報告する。`'{{ vars.x }}'` のような変数の参照と、文字列を見分けられるようにする。数値、真偽値、null と、`${...}` を含む値は報告しない。
+
+### 変更
+
+- `unexpanded-ref` は、`{{ }}` の外に書いた `faker.UUID()` のような faker の呼び出しも報告する。runn は呼び出さず、`faker.UUID()` という文字列のまま送る。
+
 ## [0.4.2]
 
 ### 変更

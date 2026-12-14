@@ -303,3 +303,54 @@ steps:
 		t.Fatalf("%+v", f)
 	}
 }
+
+// A faker call written outside {{ }} is sent as the text of the call, so unexpanded-ref reports it.
+// faker without a call, a lower-case name, and a name that only ends in faker are ordinary text. Quotes make no difference.
+func TestUnexpandedFakerCall(t *testing.T) {
+	src := `
+desc: d
+vars:
+  quoted: 'faker.UUID()'
+  plain: faker.UUID()
+  inside: id {{ vars.plain }} faker.Number(1, 9)
+  after_slash: a/faker.Email()
+  ok: '{{ faker.UUID() }}'
+  word: faker.UUID
+  host: faker.example.com
+  other: myfaker.UUID()
+  path: lib.faker.UUID()
+runners:
+  req: https://example.com
+steps:
+  - req:
+      /items/faker.UUID():
+        post:
+          body:
+            application/json:
+              id: faker.UUID()
+    bind:
+      id: faker.UUID()
+    test: faker.UUID() != ''
+`
+	got := map[int]string{}
+	for _, f := range findRule(lint(t, src), "unexpanded-ref") {
+		got[f.Line] = f.Message
+	}
+	want := map[int]string{
+		4:  "faker.UUID()",
+		5:  "faker.UUID()",
+		6:  "faker.Number()",
+		7:  "faker.Email()",
+		17: "faker.UUID()",
+		21: "faker.UUID()",
+	}
+	for line, ref := range want {
+		if got[line] != message.Text(message.JA, message.RefUnexpanded, ref) {
+			t.Errorf("line %d: got %q, want the finding for %s", line, got[line], ref)
+		}
+		delete(got, line)
+	}
+	if len(got) != 0 {
+		t.Errorf("unexpected findings: %v", got)
+	}
+}

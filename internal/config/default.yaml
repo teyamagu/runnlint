@@ -120,11 +120,18 @@ rules:
     severity: info
 
   # A reference such as vars.x outside {{ }} in a request body, headers, a path, exec.command, include.vars, or another value runn expands
-  # only inside {{ }}. runn passes it on as the literal string. test, if, bind, dump, loop.until, and loop.count are expressions and are not checked.
+  # only inside {{ }}. runn passes it on as the literal string. A faker call such as faker.UUID() is treated the same way. test, if, bind, dump, loop.until, and loop.count are expressions and are not checked.
   # A name bound by an earlier step is also reported when it is the whole value or is followed by a member, such as user.id.
   - id: unexpanded-ref
     uses: unexpanded-ref
     severity: warning
+
+  # A string without quotes in vars, include.vars, an HTTP body, or a gRPC message. It reads like a variable name or an expression next to '{{ vars.x }}'.
+  # Numbers, booleans, null, and values with ${...} are not reported. Quoting a string does not change the value runn reads.
+  # Off by default. Set severity to info, warning, or error in .runnlint-runn.yaml to enable it.
+  - id: unquoted-string
+    uses: unquoted-string
+    severity: off
 
   - id: step-ref
     uses: step-ref
